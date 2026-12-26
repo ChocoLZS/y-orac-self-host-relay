@@ -53,7 +53,7 @@ sudo bash install.sh --offline .
 
 ## 手动下载服务端二进制
 
-在 VPS 上下载对应架构的压缩包。每个包都附带 relay.example.toml。被控电脑安装 [Orca 插件](https://github.com/ChocoLZS/y-orac-self-host-relay-plugin)，在侧栏选择 **首次部署服务端 → 生成配置**，将生成的内容私下保存为服务器上的 relay.toml。
+在 VPS 上下载对应架构的压缩包。每个包都附带 relay.example.toml。被控电脑安装 [Orca 插件](https://github.com/ChocoLZS/y-orac-self-host-relay-plugin)。
 
 | 系统 | x86_64 | ARM64 |
 | --- | --- | --- |
@@ -84,7 +84,7 @@ tar -xzf "$file"
 
 ### 2. 配置并启动
 
-在解压目录创建 relay.toml。可直接使用插件生成的配置，或复制 [relay.example.toml](relay.example.toml)，把 `openssl rand -hex 32` 生成的值作为字符串放进数组。空数组会禁止注册。
+在解压目录创建 relay.toml。复制 [relay.example.toml](relay.example.toml)，把 `openssl rand -hex 32` 生成的值作为字符串放进数组。空数组会禁止注册。
 
 ~~~toml
 listen = "127.0.0.1:17689"
@@ -120,7 +120,7 @@ curl -fsS http://127.0.0.1:17689/health
 
 ### 3. 注册和配对
 
-在插件填入 HTTPS 根地址，例如 `https://orca.example.com`、该电脑对应的注册令牌，以及本地 Orca WebSocket 端口（通常为 6768）。点击 **注册并启动**。等到显示 **已连接**。
+在被控端插件填入中继 HTTPS 根地址，点击 **连接**。如提示注册，输入 `owner_tokens` 中的令牌并点击 **注册并连接**。插件自动读取 Orca 的本机监听地址。
 
 | 控制端 | 在被控端生成邀请 | 在控制端连接 |
 | --- | --- | --- |
@@ -145,9 +145,9 @@ curl -fsS http://127.0.0.1:17689/health
 | PUT /v1/hosts/{host}/legacy | 上游兼容接口，默认关闭共享地址 |
 
 - 注册令牌保存在服务端 TOML。插件使用 Orca secrets 保存主机密钥。状态文件路径相对于 TOML，保存密钥摘要和时间戳。备份状态文件和配置，切勿公开二维码。
-- 移除某个注册令牌并重启服务会禁用该令牌下的主机。设备丢失时在插件点 **刷新 → 撤销** 断开中继连接，同时在 Orca 内撤销设备授权。
+- 移除某个注册令牌并重启服务会禁用该令牌下的主机。设备丢失时在插件点 **中继设备 → 撤销** 断开中继连接，同时在 Orca 内撤销设备授权。
 - 每台主机最多保存 64 个设备密钥，支持 16 条并发控制端连接，每个来源 IP 最多 4 条。请清理未使用的配对码。只信任回环代理写入的 X-Real-IP。
-- 注册返回 403 时检查令牌。连接返回 503 时检查主机是否在线。已连接但扫码失败时核对 6768 端口、证书和反代的 WebSocket 配置。
+- 注册返回 403 时检查令牌。连接返回 503 时检查主机是否在线。已连接但扫码失败时核对本机 Orca 监听状态、证书和反代的 WebSocket 配置。
 
 ## 测试与发版
 

@@ -1,6 +1,6 @@
 # Y Self Host Relay · Server
 
-[English](README.md) · [简体中文](README.zh-CN.md)
+[English](README.md) · [Simplified Chinese](README.zh-CN.md)
 
 > Connect Orca Mobile or another Orca Desktop through your own Rust relay.
 
@@ -53,7 +53,7 @@ sudo bash install.sh --offline .
 
 ## Manual binary installation
 
-Choose the build for the VPS. Each archive includes relay.example.toml. Install the [Orca desktop plugin](https://github.com/ChocoLZS/y-orac-self-host-relay-plugin) on each host. Use **首次部署服务端 → 生成配置** to generate the server configuration and save it privately as relay.toml on the VPS.
+Choose the build for the VPS. Each archive includes relay.example.toml. Install the [Orca desktop plugin](https://github.com/ChocoLZS/y-orac-self-host-relay-plugin) on each host.
 
 | Platform | x86_64 | ARM64 |
 | --- | --- | --- |
@@ -84,7 +84,7 @@ tar -xzf "$file"
 
 ### 2. Configure and start
 
-In the extracted directory, create `relay.toml` using the panel output or [relay.example.toml](relay.example.toml). Use one random 32-byte value encoded as hex per desktop, for example from `openssl rand -hex 32`. An empty array denies registration.
+In the extracted directory, create `relay.toml` from [relay.example.toml](relay.example.toml). Use one random 32-byte value encoded as hex per desktop, for example from `openssl rand -hex 32`. An empty array denies registration.
 
 ~~~toml
 listen = "127.0.0.1:17689"
@@ -116,12 +116,12 @@ Use an HTTP server supporting TLS and WebSocket upgrades. Adapt the optional [Op
 
 ### 3. Pair
 
-Enter the HTTPS origin, registration token and local Orca port (usually 6768). Click **注册并启动**, then wait for **已连接**.
+In the desktop plugin, enter the relay HTTPS origin and choose **Connect**. If prompted, supply a token from `owner_tokens` and select **Register and connect**. The plugin discovers the local Orca listener automatically.
 
 | Client | Generate on the host | Connect on the client |
 | --- | --- | --- |
-| Phone | 手机 → 生成二维码和链接 | In Orca Mobile → Pair, scan or paste the copied link. |
-| Desktop | 电脑 → 生成电脑访问链接 | In Settings → Remote Orca Servers → Add Server, paste the access link. |
+| Phone | Phone → Create QR code and link | In Orca Mobile → Pair, scan or paste the copied link. |
+| Desktop | Desktop → Create desktop link | In Settings → Remote Orca Servers → Add Server, paste the access link. |
 
 For mutual access, repeat in the opposite direction using the other host's own runtime link. Keep links private. The panel hides them after five minutes. Hiding does not revoke access. Orca may enable LAN listening on first pairing. Keep the firewall closed to unsolicited inbound connections.
 
@@ -129,7 +129,7 @@ For mutual access, repeat in the opposite direction using the other host's own r
 
 - One plugin has one active origin at a time. Saving another origin switches the bridge. Generate a new invitation for the new server.
 - The plugin stores the host key in Orca secrets. Keep the TOML private. The server stores hashes and timestamps in its state file, relative to the TOML. Run only one process per state file.
-- Use **刷新 → 撤销** to disconnect a device and remove its relay key. Revoke the Orca pairing separately. Remove an owner token and restart to disable its hosts. Back up both state and TOML before changing owners.
+- Use **Relay devices → Revoke** to disconnect a device and remove its relay key. Revoke the Orca pairing separately. Remove an owner token and restart to disable its hosts. Back up both state and TOML before changing owners.
 - Each host allows 64 device keys, 16 simultaneous client connections and four per source IP. Remove unused keys. The proxy must overwrite X-Real-IP. Only loopback proxies are trusted.
 - A 403 at registration usually means the token is absent from TOML. A 503 during connection can mean the host is offline. Check the plugin status, local port and the reverse proxy's WebSocket support.
 
