@@ -3,3 +3,13 @@ listen = "127.0.0.1:17689"
 state = "data/hosts.json"
 # One independent random token per desktop. Empty disables registration.
 owner_tokens = []
+
+# Optional. Zero disables an individual limit. One host control socket uses
+# one slot. A client and its matching host data socket reserve two together.
+[limits]
+max_websockets = 50000
+max_connections_per_host = 0
+max_connections_per_ip = 0
+max_attempts_per_minute = 0
+max_hosts = 0
+max_devices_per_host = 0

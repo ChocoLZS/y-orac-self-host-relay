@@ -92,6 +92,24 @@ state = "data/hosts.json"
 owner_tokens = []
 ~~~
 
+**Connection limits** (source builds after v1.0.1)
+
+The optional section below shows the defaults. Omit it on v1.0.1 and earlier. Existing configurations work without changes on the new server. Restart the service after editing.
+
+~~~toml
+[limits]
+max_websockets = 50000
+max_connections_per_host = 0
+max_connections_per_ip = 0
+max_attempts_per_minute = 0
+max_hosts = 0
+max_devices_per_host = 0
+~~~
+
+Zero disables an individual limit. The global WebSocket budget follows [Paseo's default](https://github.com/getpaseo/paseo-relay/blob/74de39d0498525436fababc49868ddebac6f8d2e/lib/paseo_relay/config.ex#L115-L119). A host control connection uses one slot. Each client reserves two slots for its socket and the matching host data socket. Set a positive budget of at least three. Actual capacity depends on available memory, file descriptors and proxy settings.
+
+Host and IP connection limits count simultaneous client sessions. IP and attempt limits apply separately to each host and source IP. Attempts count authenticated client handshakes over a rolling 60 seconds. The last two options cap registered hosts and device keys per host. Lowering a limit does not delete stored credentials.
+
 ~~~sh
 chmod 600 relay.toml
 ./y-orac-self-host-relay ./relay.toml
@@ -130,7 +148,7 @@ For mutual access, repeat in the opposite direction using the other host's own r
 - One plugin has one active origin at a time. Saving another origin switches the bridge. Generate a new invitation for the new server.
 - The plugin stores the host key in Orca secrets. Keep the TOML private. The server stores hashes and timestamps in its state file, relative to the TOML. Run only one process per state file.
 - Use **Relay devices → Revoke** to disconnect a device and remove its relay key. Revoke the Orca pairing separately. Remove an owner token and restart to disable its hosts. Back up both state and TOML before changing owners.
-- Each host allows 64 device keys, 16 simultaneous client connections and four per source IP. Remove unused keys. The proxy must overwrite X-Real-IP. Only loopback proxies are trusted.
+- A desktop client may need several simultaneous sockets for commands and live updates. The proxy must overwrite X-Real-IP. Only loopback proxies are trusted.
 - A 403 at registration usually means the token is absent from TOML. A 503 during connection can mean the host is offline. Check the plugin status, local port and the reverse proxy's WebSocket support.
 
 ## Test and release

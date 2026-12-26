@@ -1,3 +1,4 @@
+mod limits;
 mod sockets;
 use axum::{
     Json, Router,
@@ -5,6 +6,7 @@ use axum::{
     http::{HeaderMap, StatusCode},
     routing::{get, post, put},
 };
+use limits::{Budget, Limits, full};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
@@ -66,6 +68,8 @@ struct Host {
     legacy_seen: Option<u64>,
 }
 struct Store {
+    limits: Limits,
+    budget: Budget,
     path: PathBuf,
     owners: Vec<Hash>,
     hosts: HashMap<String, Host>,
@@ -121,7 +125,7 @@ async fn register(
         .as_str()
         .filter(|v| valid(v, 32, 256))
         .ok_or_else(|| err(400, "invalid_key"))?;
-    if !s.hosts.contains_key(&id) && s.hosts.len() >= 128 {
+    if !s.hosts.contains_key(&id) && full(s.hosts.len(), s.limits.max_hosts) {
         return Err(err(409, "too_many_hosts"));
     }
     let mut host = s.hosts.get(&id).cloned().unwrap_or_default();
@@ -166,7 +170,7 @@ async fn add(
     if host.phones.contains_key(&p) {
         return Err(err(409, "phone_exists"));
     }
-    if host.phones.len() >= 64 {
+    if full(host.phones.len(), s.limits.max_devices_per_host) {
         return Err(err(409, "too_many_phones"));
     }
     host.phones.insert(
@@ -233,10 +237,13 @@ async fn main() -> std::io::Result<()> {
         listen: String,
         state: PathBuf,
         owner_tokens: Vec<String>,
+        #[serde(default)]
+        limits: Limits,
     }
     let file = env::current_dir()?.join(env::args().nth(1).unwrap_or("relay.toml".into()));
     let config: Config = toml::from_str(fs::read_to_string(&file)?.trim_start_matches('\u{feff}'))
         .map_err(|_| std::io::Error::other("invalid relay TOML"))?;
+    let budget = Budget::new(config.limits.max_websockets)?;
     let mut owners = Vec::new();
     for token in config.owner_tokens {
         if !valid(&token, 32, 256) || token.starts_with("paste-") {
@@ -256,6 +263,8 @@ async fn main() -> std::io::Result<()> {
     };
     hosts.retain(|_, host| owners.contains(&host.owner));
     let app = Arc::new(Mutex::new(Store {
+        limits: config.limits,
+        budget,
         path,
         owners,
         hosts,
@@ -276,6 +285,7 @@ async fn main() -> std::io::Result<()> {
         .with_state(app);
     let listener = tokio::net::TcpListener::bind(config.listen).await?;
     println!("listening {}", listener.local_addr()?);
+    eprintln!("relay limits: {:?}", config.limits);
     axum::serve(
         listener,
         router.into_make_service_with_connect_info::<std::net::SocketAddr>(),

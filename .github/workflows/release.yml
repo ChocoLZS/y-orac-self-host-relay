@@ -41,10 +41,12 @@ jobs:
           rustup target add "$TARGET"
       - name: Build and run server tests
         run: |
+          cargo test --locked --release --target "$TARGET"
           cargo build --locked --release --target "$TARGET"
           exe=y-orac-self-host-relay
           if [[ "$PLATFORM" == windows-* ]]; then exe="$exe.exe"; fi
           python tests/smoke.py "target/$TARGET/release/$exe"
+          python tests/limits.py "target/$TARGET/release/$exe"
       - name: Package executable and sample configuration
         run: |
           mkdir -p artifacts "target/$TARGET/release/assets" "target/$TARGET/release/deploy"

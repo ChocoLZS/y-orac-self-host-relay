@@ -32,16 +32,16 @@ impl Live {
     pub fn revoke(&mut self, k: &str) {
         self.pairs.retain(|_, v| v.access != k)
     }
-    fn rate(&mut self, ip: IpAddr) -> Result<(), Error> {
+    fn rate(&mut self, ip: IpAddr, max: usize) -> Result<(), Error> {
+        if max == 0 {
+            return Ok(());
+        }
         self.recent.retain(|_, v| {
             v.retain(|t| t.elapsed().as_secs() < 60);
             !v.is_empty()
         });
-        if self.recent.len() >= 2048 && !self.recent.contains_key(&ip) {
-            return Err(err(429, "rate_limited"));
-        }
         let v = self.recent.entry(ip).or_default();
-        if v.len() >= 12 {
+        if v.len() >= max {
             return Err(err(429, "rate_limited"));
         }
         v.push(Instant::now());
@@ -69,11 +69,15 @@ pub async fn control(
     h: HeaderMap,
     ws: Result<WebSocketUpgrade, axum::extract::ws::rejection::WebSocketUpgradeRejection>,
 ) -> Upgrade {
-    let key = app.lock().unwrap().check(&id, &h)?;
+    let (key, slot) = {
+        let s = app.lock().unwrap();
+        (s.check(&id, &h)?, s.budget.reserve(1)?)
+    };
     let ws = ws.map_err(|_| err(426, "websocket_upgrade_required"))?;
     Ok(ws
         .max_message_size(4096)
         .on_upgrade(move |mut socket| async move {
+            let _slot = slot;
             let (tx, mut rx) = mpsc::channel(32);
             {
                 let mut s = app.lock().unwrap();
@@ -141,11 +145,10 @@ pub async fn phone(
     let (tx, rx) = oneshot::channel();
     let (cancel, mut stop) = oneshot::channel();
     let deny = || err(403, "phone_not_allowed");
+    let slots;
     {
         let mut s = app.lock().unwrap();
         let mut host = s.hosts.get(&id).ok_or_else(deny)?.clone();
-        let live = s.live.entry(id.clone()).or_default();
-        live.rate(ip)?;
         let access = match params.get("phone") {
             None if host.legacy => {
                 host.legacy_seen = Some(now());
@@ -163,10 +166,15 @@ pub async fn phone(
             }
             _ => return Err(deny()),
         };
-        if live.pairs.len() >= 16 {
+        let limits = s.limits;
+        let live = s.live.entry(id.clone()).or_default();
+        live.rate(ip, limits.max_attempts_per_minute)?;
+        if full(live.pairs.len(), limits.max_connections_per_host) {
             return Err(err(503, "too_many_connections"));
         }
-        if live.pairs.values().filter(|p| p.ip == ip).count() >= 4 {
+        if limits.max_connections_per_ip != 0
+            && live.pairs.values().filter(|p| p.ip == ip).count() >= limits.max_connections_per_ip
+        {
             return Err(err(429, "too_many_connections"));
         }
         let offline = || err(503, "host_offline");
@@ -176,6 +184,8 @@ pub async fn phone(
             .ok_or_else(offline)?
             .try_reserve_owned()
             .map_err(|_| offline())?;
+        // Reserve the client and its matching data socket together, before upgrading.
+        slots = s.budget.reserve(2)?;
         s.save(&id, host)?;
         s.live.get_mut(&id).unwrap().pairs.insert(
             conn.clone(),
@@ -195,6 +205,7 @@ pub async fn phone(
     Ok(ws
         .max_message_size(16 << 20)
         .on_upgrade(move |mut phone| async move {
+            let _slots = slots;
             let result = tokio::select! {
                 _ = &mut stop => { send(&mut phone, close(4003)).await; return; },
                 result = timeout(Duration::from_secs(15),rx) => result,
