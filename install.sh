@@ -42,9 +42,15 @@ cleanup() {
   exit "$status"
 }
 main() {
+  local offline=
+  if [[ ${1:-} == --offline ]]; then
+    [[ $# == 2 && -d $2 ]] || die "use --offline DIRECTORY with SHA256SUMS and a Linux tarball"
+    offline=$2
+    shift 2
+  fi
   local version=${1:-latest} arch systemd_version base file digest token health pid
   if [[ $version == --help ]]; then
-    echo "Usage: sudo bash install.sh [latest|vX.Y.Z]"
+    echo "Usage: sudo bash install.sh [latest|vX.Y.Z|--offline DIRECTORY]"
     return
   fi
   [[ $# -le 1 && ( $version == latest || $version =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ) ]] || die "expected latest or vX.Y.Z"
@@ -81,9 +87,14 @@ main() {
   base=https://github.com/ChocoLZS/y-orac-self-host-relay/releases
   if [[ $version == latest ]]; then base+=/latest/download; else base+=/download/$version; fi
   file=$name-linux-$arch.tar.gz
-  echo "Downloading $file ($version)"
-  fetch "$base/SHA256SUMS" "$tmp/SHA256SUMS"
-  fetch "$base/$file" "$tmp/$file"
+  if [[ -n $offline ]]; then
+    echo "Using offline archive $file"
+    cp -- "$offline/SHA256SUMS" "$offline/$file" "$tmp/"
+  else
+    echo "Downloading $file ($version)"
+    fetch "$base/SHA256SUMS" "$tmp/SHA256SUMS"
+    fetch "$base/$file" "$tmp/$file"
+  fi
   digest=$(awk -v f="$file" '$2==f {print $1}' "$tmp/SHA256SUMS")
   [[ $digest =~ ^[0-9a-f]{64}$ ]] || die "missing or ambiguous checksum"
   printf '%s  %s\n' "$digest" "$tmp/$file" | sha256sum -c -
@@ -116,7 +127,7 @@ StateDirectory=$name
 StateDirectoryMode=0700
 WorkingDirectory=/var/lib/$name
 LoadCredential=relay.toml:$config
-ExecStart=$bin %d/relay.toml
+ExecStart=$bin \${CREDENTIALS_DIRECTORY}/relay.toml
 Restart=on-failure
 RestartSec=5s
 UMask=0077

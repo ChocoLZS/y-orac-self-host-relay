@@ -43,6 +43,14 @@ curl -fsS http://127.0.0.1:17689/health
 - **维护**　修改配置后执行 `sudo systemctl restart y-orac-self-host-relay`。如更改监听端口，下次安装时传入 `sudo env RELAY_HEALTH_PORT=新端口 bash`。请保留配置中的绝对状态路径。用 `sudo journalctl -u y-orac-self-host-relay -n 50` 查看日志。
 - **停用**　执行 `sudo systemctl disable --now y-orac-self-host-relay`，配置与数据会保留。
 
+### 无法访问 GitHub 的服务器
+
+从可访问 GitHub 的机器下载 [install.sh](install.sh)、下表中匹配架构的 Linux 压缩包及同一版本的 SHA256SUMS。通过 SSH 放入服务器上仅管理员可写的同一个目录，保留原文件名。进入该目录执行以下命令，脚本仍会校验文件并启动服务。
+
+~~~sh
+sudo bash install.sh --offline .
+~~~
+
 ## 手动下载服务端二进制
 
 在 VPS 上下载对应架构的压缩包。每个包都附带 relay.example.toml。被控电脑安装 [Orca 插件](https://github.com/ChocoLZS/y-orac-self-host-relay-plugin)，在侧栏选择 **首次部署服务端 → 生成配置**，将生成的内容私下保存为服务器上的 relay.toml。

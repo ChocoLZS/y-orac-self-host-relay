@@ -34,7 +34,14 @@ jobs:
           config=/etc/y-orac-self-host-relay/relay.toml
           before=$(sudo sha256sum "$config")
           sudo touch /var/lib/y-orac-self-host-relay/keep
-          sudo bash install.sh v1.0.0
+          case "$(uname -m)" in
+            x86_64) arch=x86_64 ;;
+            aarch64) arch=arm64 ;;
+          esac
+          base=https://github.com/ChocoLZS/y-orac-self-host-relay/releases/download/v1.0.0
+          curl -fsSLO "$base/y-orac-self-host-relay-linux-$arch.tar.gz"
+          curl -fsSLO "$base/SHA256SUMS"
+          sudo bash install.sh --offline .
           test "$before" = "$(sudo sha256sum "$config")"
           sudo test -f /var/lib/y-orac-self-host-relay/keep
           systemctl is-active y-orac-self-host-relay

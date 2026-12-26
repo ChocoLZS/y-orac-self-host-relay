@@ -43,6 +43,14 @@ Read the configuration privately. Use a token from owner_tokens in the [desktop 
 - **Maintain** the absolute state path in the generated configuration. Run `sudo systemctl restart y-orac-self-host-relay` after edits. If you change the port, use `sudo env RELAY_HEALTH_PORT=YOUR_PORT bash` for subsequent installs. Check logs with `sudo journalctl -u y-orac-self-host-relay -n 50`.
 - **Disable** with `sudo systemctl disable --now y-orac-self-host-relay` to retain the configuration and data.
 
+### Servers without access to GitHub
+
+Download [install.sh](install.sh), the Linux archive for your CPU and SHA256SUMS from the same release as the archive. Transfer them by SSH into one administrator-controlled directory without renaming them. Run the following command there to verify the archive, install it and start the service.
+
+~~~sh
+sudo bash install.sh --offline .
+~~~
+
 ## Manual binary installation
 
 Choose the build for the VPS. Each archive includes relay.example.toml. Install the [Orca desktop plugin](https://github.com/ChocoLZS/y-orac-self-host-relay-plugin) on each host. Use **首次部署服务端 → 生成配置** to generate the server configuration and save it privately as relay.toml on the VPS.
