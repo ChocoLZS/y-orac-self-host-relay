@@ -23,10 +23,10 @@ Windows testing covers two isolated Orca runtimes on one machine and the real Ru
 
 ## Quick install on Linux (recommended)
 
-For x86_64 or ARM64 hosts running systemd 249+ such as Ubuntu 22.04 and 24.04. Requires curl, tar, gzip, sha256sum and flock. Review the [installer](install.sh) before executing it as root. Omit sudo if already root.
+For x86_64 or ARM64 hosts running systemd 249+ such as Ubuntu 22.04 and 24.04. Requires curl, tar, gzip, sha256sum and flock. Review the [installer](https://github.com/ChocoLZS/y-orac-self-host-relay/releases/latest/download/install.sh) before executing it as root. Omit sudo if already root.
 
 ~~~sh
-curl -fsSL https://raw.githubusercontent.com/ChocoLZS/y-orac-self-host-relay/main/install.sh | sudo bash
+curl -fsSL https://github.com/ChocoLZS/y-orac-self-host-relay/releases/latest/download/install.sh | sudo bash
 ~~~
 
 The installer detects the CPU, downloads the latest release, checks the archive against SHA256SUMS and generates a random registration token on first install. It starts the relay under a dynamic systemd user, enables startup on boot and checks loopback health. It leaves firewall and proxy configuration untouched.
@@ -39,13 +39,13 @@ curl -fsS http://127.0.0.1:17689/health
 
 Read the configuration privately. Use a token from owner_tokens in the [desktop plugin](https://github.com/ChocoLZS/y-orac-self-host-relay-plugin). Configure an [HTTPS reverse proxy](deploy/openresty.conf.example) with WebSocket support to 127.0.0.1:17689 and disable URL logging. Continue to [pairing](#3-pair).
 
-- **Upgrade** by running the same command. It restarts the service while preserving configuration and /var/lib/y-orac-self-host-relay/. Back up both first. Use `sudo bash -s -- v1.0.0` at the end of the pipeline to pin a version. If startup fails the installer attempts to restore the previous program and unit.
+- **Upgrade** by running the same command. It restarts the service while preserving configuration and /var/lib/y-orac-self-host-relay/. Back up both first. Use `sudo bash -s -- v1.0.1` at the end of the pipeline to pin a version. If startup fails the installer attempts to restore the previous program and unit.
 - **Maintain** the absolute state path in the generated configuration. Run `sudo systemctl restart y-orac-self-host-relay` after edits. If you change the port, use `sudo env RELAY_HEALTH_PORT=YOUR_PORT bash` for subsequent installs. Check logs with `sudo journalctl -u y-orac-self-host-relay -n 50`.
 - **Disable** with `sudo systemctl disable --now y-orac-self-host-relay` to retain the configuration and data.
 
 ### Servers without access to GitHub
 
-Download [install.sh](install.sh), the Linux archive for your CPU and SHA256SUMS from the same release as the archive. Transfer them by SSH into one administrator-controlled directory without renaming them. Run the following command there to verify the archive, install it and start the service.
+Download [install.sh](https://github.com/ChocoLZS/y-orac-self-host-relay/releases/latest/download/install.sh), the Linux archive for your CPU and SHA256SUMS from the same release as the archive. Transfer them by SSH into one administrator-controlled directory without renaming them. Run the following command there to verify the archive, install it and start the service.
 
 ~~~sh
 sudo bash install.sh --offline .

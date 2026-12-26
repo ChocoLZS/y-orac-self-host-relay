@@ -1,6 +1,6 @@
 [package]
 name = "y-orac-self-host-relay"
-version = "1.0.0"
+version = "1.0.1"
 license = "MIT"
 repository = "https://github.com/ChocoLZS/y-orac-self-host-relay"
 edition = "2024"

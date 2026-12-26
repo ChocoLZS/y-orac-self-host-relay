@@ -84,12 +84,16 @@ jobs:
           version=$(python3 -c 'import tomllib; print(tomllib.load(open("Cargo.toml","rb"))["package"]["version"])')
           test "$GITHUB_REF_NAME" = "v$version"
           test -s "releases/$GITHUB_REF_NAME.md"
+          bash -n install.sh
+          shellcheck -S error install.sh
+          install -m 0755 install.sh artifacts/install.sh
           cd artifacts
           for platform in linux-x86_64 linux-arm64 macos-x86_64 macos-arm64; do
             test -s "y-orac-self-host-relay-$platform.tar.gz"
           done
           test -s y-orac-self-host-relay-windows-x86_64.zip
-          sha256sum y-orac-self-host-relay-* > SHA256SUMS
+          sha256sum install.sh y-orac-self-host-relay-* > SHA256SUMS
+          sha256sum -c SHA256SUMS
       - name: Publish all assets together
         env:
           GH_TOKEN: ${{ github.token }}

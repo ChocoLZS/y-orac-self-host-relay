@@ -24,7 +24,12 @@ jobs:
         run: |
           bash -n install.sh
           shellcheck -S error install.sh
-          sudo bash install.sh
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            set -o pipefail
+            curl -fsSL https://github.com/ChocoLZS/y-orac-self-host-relay/releases/latest/download/install.sh | sudo bash
+          else
+            sudo bash install.sh
+          fi
           systemctl is-enabled y-orac-self-host-relay
           systemctl is-active y-orac-self-host-relay
           test "$(sudo stat -c %a /etc/y-orac-self-host-relay/relay.toml)" = 600
