@@ -21,7 +21,29 @@ The plugin supports mobile pairing and two-way **Orca Runtime** access. Two-way 
 
 Windows testing covers two isolated Orca runtimes on one machine and the real Rust relay on loopback. Physical phone scans, a public WSS deployment and installation on Linux still need testing.
 
-## Download the server binary
+## Quick install on Linux (recommended)
+
+For x86_64 or ARM64 hosts running systemd 249+ such as Ubuntu 22.04 and 24.04. Requires curl, tar, gzip, sha256sum and flock. Review the [installer](install.sh) before executing it as root. Omit sudo if already root.
+
+~~~sh
+curl -fsSL https://raw.githubusercontent.com/ChocoLZS/y-orac-self-host-relay/main/install.sh | sudo bash
+~~~
+
+The installer detects the CPU, downloads the latest release, checks the archive against SHA256SUMS and generates a random registration token on first install. It starts the relay under a dynamic systemd user, enables startup on boot and checks loopback health. It leaves firewall and proxy configuration untouched.
+
+~~~sh
+sudo systemctl status y-orac-self-host-relay
+sudo cat /etc/y-orac-self-host-relay/relay.toml
+curl -fsS http://127.0.0.1:17689/health
+~~~
+
+Read the configuration privately. Use a token from owner_tokens in the [desktop plugin](https://github.com/ChocoLZS/y-orac-self-host-relay-plugin). Configure an [HTTPS reverse proxy](deploy/openresty.conf.example) with WebSocket support to 127.0.0.1:17689 and disable URL logging. Continue to [pairing](#3-pair).
+
+- **Upgrade** by running the same command. It restarts the service while preserving configuration and /var/lib/y-orac-self-host-relay/. Back up both first. Use `sudo bash -s -- v1.0.0` at the end of the pipeline to pin a version. If startup fails the installer attempts to restore the previous program and unit.
+- **Maintain** the absolute state path in the generated configuration. Run `sudo systemctl restart y-orac-self-host-relay` after edits. If you change the port, use `sudo env RELAY_HEALTH_PORT=YOUR_PORT bash` for subsequent installs. Check logs with `sudo journalctl -u y-orac-self-host-relay -n 50`.
+- **Disable** with `sudo systemctl disable --now y-orac-self-host-relay` to retain the configuration and data.
+
+## Manual binary installation
 
 Choose the build for the VPS. Each archive includes relay.example.toml. Install the [Orca desktop plugin](https://github.com/ChocoLZS/y-orac-self-host-relay-plugin) on each host. Use **首次部署服务端 → 生成配置** to generate the server configuration and save it privately as relay.toml on the VPS.
 

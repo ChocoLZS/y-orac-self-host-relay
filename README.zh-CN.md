@@ -21,7 +21,29 @@
 
 当前在同一台 Windows 电脑上使用两个隔离的 Orca Runtime 和回环中继测试。手机扫码、外网 WSS 和 Linux 桌面安装仍需实测。
 
-## 下载服务端二进制
+## Linux 一键安装（推荐）
+
+适用于使用 systemd 249+ 的 x86_64 或 ARM64 服务器，例如 Ubuntu 22.04 和 24.04。需要 curl、tar、gzip、sha256sum 和 flock。命令会以 root 权限执行 [安装脚本](install.sh)，请先检查脚本来源。已是 root 时可省略 sudo。
+
+~~~sh
+curl -fsSL https://raw.githubusercontent.com/ChocoLZS/y-orac-self-host-relay/main/install.sh | sudo bash
+~~~
+
+脚本自动识别架构、下载最新 Release、对照 SHA256SUMS 校验压缩包，并为首次安装生成随机注册令牌。服务使用 systemd 动态用户运行，开机自启。默认只监听 127.0.0.1:17689。脚本会检查健康状态，不会修改防火墙或反代。
+
+~~~sh
+sudo systemctl status y-orac-self-host-relay
+sudo cat /etc/y-orac-self-host-relay/relay.toml
+curl -fsS http://127.0.0.1:17689/health
+~~~
+
+只在私密终端查看配置。将 owner_tokens 中的令牌填入[被控端插件](https://github.com/ChocoLZS/y-orac-self-host-relay-plugin)。使用 [HTTPS 反代示例](deploy/openresty.conf.example) 为域名提供 WebSocket 转发，禁用 URL 日志。完成后直接跳到[注册和配对](#3-注册和配对)。
+
+- **升级**　重跑安装命令会重启服务，保留原有配置和 /var/lib/y-orac-self-host-relay/ 中的数据。指定版本时把管道末尾改为 `sudo bash -s -- v1.0.0`。升级前请备份配置和数据。启动失败时脚本会尝试恢复旧程序及服务文件。
+- **维护**　修改配置后执行 `sudo systemctl restart y-orac-self-host-relay`。如更改监听端口，下次安装时传入 `sudo env RELAY_HEALTH_PORT=新端口 bash`。请保留配置中的绝对状态路径。用 `sudo journalctl -u y-orac-self-host-relay -n 50` 查看日志。
+- **停用**　执行 `sudo systemctl disable --now y-orac-self-host-relay`，配置与数据会保留。
+
+## 手动下载服务端二进制
 
 在 VPS 上下载对应架构的压缩包。每个包都附带 relay.example.toml。被控电脑安装 [Orca 插件](https://github.com/ChocoLZS/y-orac-self-host-relay-plugin)，在侧栏选择 **首次部署服务端 → 生成配置**，将生成的内容私下保存为服务器上的 relay.toml。
 

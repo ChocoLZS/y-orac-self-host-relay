@@ -1,0 +1,43 @@
+name: Test Linux installer
+on:
+  push:
+    branches: [main]
+    paths: [install.sh, .github/workflows/installer.yml]
+  pull_request:
+    paths: [install.sh, .github/workflows/installer.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+jobs:
+  install:
+    strategy:
+      matrix:
+        os: [ubuntu-22.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Check Bash and install the current release
+        run: |
+          bash -n install.sh
+          shellcheck -S error install.sh
+          sudo bash install.sh
+          systemctl is-enabled y-orac-self-host-relay
+          systemctl is-active y-orac-self-host-relay
+          test "$(sudo stat -c %a /etc/y-orac-self-host-relay/relay.toml)" = 600
+          curl -fsS http://127.0.0.1:17689/health
+      - name: Check repeat installation and state persistence
+        run: |
+          config=/etc/y-orac-self-host-relay/relay.toml
+          before=$(sudo sha256sum "$config")
+          sudo touch /var/lib/y-orac-self-host-relay/keep
+          sudo bash install.sh v1.0.0
+          test "$before" = "$(sudo sha256sum "$config")"
+          sudo test -f /var/lib/y-orac-self-host-relay/keep
+          systemctl is-active y-orac-self-host-relay
+          test "$(systemctl show -p DynamicUser --value y-orac-self-host-relay)" = yes
+          if sudo bash install.sh invalid; then exit 1; fi
+          curl -fsS http://127.0.0.1:17689/health
