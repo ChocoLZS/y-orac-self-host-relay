@@ -92,7 +92,7 @@ state = "data/hosts.json"
 owner_tokens = []
 ~~~
 
-**Connection limits** (source builds after v1.0.1)
+**Connection limits** (v1.1.0 and later)
 
 The optional section below shows the defaults. Omit it on v1.0.1 and earlier. Existing configurations work without changes on the new server. Restart the service after editing.
 
