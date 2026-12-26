@@ -1,0 +1,13 @@
+services:
+  relay:
+    build: .
+    restart: unless-stopped
+    network_mode: host
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    volumes:
+      - ./relay.toml:/srv/relay.toml:ro
+      - relay-data:/srv/data
+volumes:
+  relay-data: {}

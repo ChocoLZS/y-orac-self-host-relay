@@ -1,0 +1,99 @@
+name: Server CI and release
+on:
+  pull_request:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-24.04, target: x86_64-unknown-linux-musl, platform: linux-x86_64 }
+          - { os: ubuntu-24.04-arm, target: aarch64-unknown-linux-musl, platform: linux-arm64 }
+          - { os: windows-2022, target: x86_64-pc-windows-msvc, platform: windows-x86_64 }
+          - { os: macos-15, target: aarch64-apple-darwin, platform: macos-arm64 }
+          - { os: macos-15-intel, target: x86_64-apple-darwin, platform: macos-x86_64 }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    env:
+      TARGET: ${{ matrix.target }}
+      PLATFORM: ${{ matrix.platform }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Set up the Rust target
+        run: |
+          rustup toolchain install stable --profile minimal --no-self-update
+          rustup default stable
+          rustup target add "$TARGET"
+      - name: Build and run server tests
+        run: |
+          cargo build --locked --release --target "$TARGET"
+          exe=y-orac-self-host-relay
+          if [[ "$PLATFORM" == windows-* ]]; then exe="$exe.exe"; fi
+          python tests/smoke.py "target/$TARGET/release/$exe"
+      - name: Package executable and sample configuration
+        run: |
+          mkdir -p artifacts "target/$TARGET/release/assets" "target/$TARGET/release/deploy"
+          cp assets/architecture.svg "target/$TARGET/release/assets/"
+          cp deploy/openresty.conf.example "target/$TARGET/release/deploy/"
+          cp relay.example.toml LICENSE LICENSE.upstream README.md README.zh-CN.md "target/$TARGET/release/"
+          cd "target/$TARGET/release"
+          if [[ "$PLATFORM" == windows-* ]]; then
+            python -m zipfile -c "../../../artifacts/y-orac-self-host-relay-$PLATFORM.zip" y-orac-self-host-relay.exe relay.example.toml LICENSE LICENSE.upstream README.md README.zh-CN.md assets deploy
+          else
+            tar -czf "../../../artifacts/y-orac-self-host-relay-$PLATFORM.tar.gz" y-orac-self-host-relay relay.example.toml LICENSE LICENSE.upstream README.md README.zh-CN.md assets deploy
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: server-${{ matrix.platform }}
+          path: artifacts/*
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v5
+        with:
+          pattern: server-*
+          merge-multiple: true
+          path: artifacts
+      - name: Check version, release notes and downloads
+        run: |
+          version=$(python3 -c 'import tomllib; print(tomllib.load(open("Cargo.toml","rb"))["package"]["version"])')
+          test "$GITHUB_REF_NAME" = "v$version"
+          test -s "releases/$GITHUB_REF_NAME.md"
+          cd artifacts
+          for platform in linux-x86_64 linux-arm64 macos-x86_64 macos-arm64; do
+            test -s "y-orac-self-host-relay-$platform.tar.gz"
+          done
+          test -s y-orac-self-host-relay-windows-x86_64.zip
+          sha256sum y-orac-self-host-relay-* > SHA256SUMS
+      - name: Publish all assets together
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" artifacts/* --verify-tag \
+            --title "Y Self Host Relay · Server $GITHUB_REF_NAME" \
+            --notes-file "releases/$GITHUB_REF_NAME.md"

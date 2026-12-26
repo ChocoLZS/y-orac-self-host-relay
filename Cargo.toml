@@ -1,0 +1,18 @@
+[package]
+name = "y-orac-self-host-relay"
+version = "1.0.0"
+license = "MIT"
+repository = "https://github.com/ChocoLZS/y-orac-self-host-relay"
+edition = "2024"
+rust-version = "1.88"
+
+[dependencies]
+axum = { version = "0.8", features = ["ws"] }
+tokio = { version = "1", features = ["full"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+subtle = "2"
+tempfile = "3"
+rand = "0.9"
+toml = "0.8"

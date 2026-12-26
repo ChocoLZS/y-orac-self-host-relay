@@ -1,0 +1,5 @@
+# Only expose the TLS reverse proxy on the Internet.
+listen = "127.0.0.1:17689"
+state = "data/hosts.json"
+# One independent random token per desktop. Empty disables registration.
+owner_tokens = []

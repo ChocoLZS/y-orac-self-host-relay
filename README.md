@@ -1,0 +1,117 @@
+# Y Self Host Relay · Server
+
+[English](README.md) · [简体中文](README.zh-CN.md)
+
+> Connect Orca Mobile or another Orca Desktop through your own Rust relay.
+
+Install a TypeScript plugin on each desktop you want to reach. Clients use the stock Orca app. Both sides dial out over WSS, with no VPN, Cloudflare account, workerd or local tunnel executable.
+
+## How it works at a glance
+
+![Client and desktop connect outbound to the HTTP server on your VPS](assets/architecture.svg)
+
+1. The TypeScript worker registers its host, keeps the key in Orca secrets and opens an outbound control socket.
+2. The host generates a separate device key for each invitation. The local Orca CLI issues a mobile or runtime link containing the WSS endpoint.
+3. When a client connects, the VPS checks its relay key and asks the host for a dedicated data connection.
+4. The bridge checks for a direct v2 hello before connecting to Orca on loopback. Orca authenticates and encrypts the session. The HTTP server sees the device token in the request path. Disable URL logging.
+
+## Status and scope
+
+The plugin supports mobile pairing and two-way **Orca Runtime** access. Two-way access requires two independent grants. No desktop automation grant is requested. A runtime client can still open terminals. The relay implements the relevant protocol 3 routes of the Cloudflare Relay plugin. It provides neither Orca Cloud login nor push delivery.
+
+Windows testing covers two isolated Orca runtimes on one machine and the real Rust relay on loopback. Physical phone scans, a public WSS deployment and installation on Linux still need testing.
+
+## Download the server binary
+
+Choose the build for the VPS. Each archive includes relay.example.toml. Install the [Orca desktop plugin](https://github.com/ChocoLZS/y-orac-self-host-relay-plugin) on each host. Use **首次部署服务端 → 生成配置** to generate the server configuration and save it privately as relay.toml on the VPS.
+
+| Platform | x86_64 | ARM64 |
+| --- | --- | --- |
+| Linux (musl) | [tar.gz](https://github.com/ChocoLZS/y-orac-self-host-relay/releases/latest/download/y-orac-self-host-relay-linux-x86_64.tar.gz) | [tar.gz](https://github.com/ChocoLZS/y-orac-self-host-relay/releases/latest/download/y-orac-self-host-relay-linux-arm64.tar.gz) |
+| Windows | [ZIP](https://github.com/ChocoLZS/y-orac-self-host-relay/releases/latest/download/y-orac-self-host-relay-windows-x86_64.zip) | — |
+| macOS | [tar.gz](https://github.com/ChocoLZS/y-orac-self-host-relay/releases/latest/download/y-orac-self-host-relay-macos-x86_64.tar.gz) | [tar.gz](https://github.com/ChocoLZS/y-orac-self-host-relay/releases/latest/download/y-orac-self-host-relay-macos-arm64.tar.gz) |
+
+[SHA256SUMS](https://github.com/ChocoLZS/y-orac-self-host-relay/releases/latest/download/SHA256SUMS) · [All releases](https://github.com/ChocoLZS/y-orac-self-host-relay/releases)
+
+### 1. Download and verify on Linux
+
+Run in a dedicated directory. These commands select the CPU architecture and verify the archive before extraction.
+
+~~~sh
+set -eu
+case "$(uname -m)" in
+  x86_64) arch=x86_64 ;;
+  aarch64|arm64) arch=arm64 ;;
+  *) exit 1 ;;
+esac
+base=https://github.com/ChocoLZS/y-orac-self-host-relay/releases/latest/download
+file=y-orac-self-host-relay-linux-$arch.tar.gz
+curl -fLO "$base/$file"
+curl -fLO "$base/SHA256SUMS"
+grep -F "  $file" SHA256SUMS | sha256sum -c -
+tar -xzf "$file"
+~~~
+
+### 2. Configure and start
+
+In the extracted directory, create `relay.toml` using the panel output or [relay.example.toml](relay.example.toml). Use one random 32-byte value encoded as hex per desktop, for example from `openssl rand -hex 32`. An empty array denies registration.
+
+~~~toml
+listen = "127.0.0.1:17689"
+state = "data/hosts.json"
+owner_tokens = []
+~~~
+
+~~~sh
+chmod 600 relay.toml
+./y-orac-self-host-relay ./relay.toml
+~~~
+
+On Windows, run `.\y-orac-self-host-relay.exe .\relay.toml`. From another terminal, check `curl http://127.0.0.1:17689/health`. The serverVersion field identifies this release. The version field is for upstream compatibility.
+
+**Build from source or use Docker**
+
+Clone this repository first. Run `cargo build --locked --release` from its root to build the executable in target/release.
+
+Alternatively, on a Linux Docker host use the [Compose file](compose.yaml). It uses host networking and binds only loopback with the example config. The container reads the config as UID 10001 and uses a named volume for state.
+
+~~~sh
+sudo chown 10001:10001 relay.toml
+sudo chmod 600 relay.toml
+docker compose up -d --build
+curl -fsS http://127.0.0.1:17689/health
+~~~
+
+Use an HTTP server supporting TLS and WebSocket upgrades. Adapt the optional [OpenResty example](deploy/openresty.conf.example) to your hostname and certificate paths. Test the configuration before reloading. The public address must support HTTPS and WebSocket upgrades. Expose TCP 443 only. Never log request paths under /v1/c/, including at upstream proxies.
+
+### 3. Pair
+
+Enter the HTTPS origin, registration token and local Orca port (usually 6768). Click **注册并启动**, then wait for **已连接**.
+
+| Client | Generate on the host | Connect on the client |
+| --- | --- | --- |
+| Phone | 手机 → 生成二维码和链接 | In Orca Mobile → Pair, scan or paste the copied link. |
+| Desktop | 电脑 → 生成电脑访问链接 | In Settings → Remote Orca Servers → Add Server, paste the access link. |
+
+For mutual access, repeat in the opposite direction using the other host's own runtime link. Keep links private. The panel hides them after five minutes. Hiding does not revoke access. Orca may enable LAN listening on first pairing. Keep the firewall closed to unsolicited inbound connections.
+
+## Operations
+
+- One plugin has one active origin at a time. Saving another origin switches the bridge. Generate a new invitation for the new server.
+- The plugin stores the host key in Orca secrets. Keep the TOML private. The server stores hashes and timestamps in its state file, relative to the TOML. Run only one process per state file.
+- Use **刷新 → 撤销** to disconnect a device and remove its relay key. Revoke the Orca pairing separately. Remove an owner token and restart to disable its hosts. Back up both state and TOML before changing owners.
+- Each host allows 64 device keys, 16 simultaneous client connections and four per source IP. Remove unused keys. The proxy must overwrite X-Real-IP. Only loopback proxies are trusted.
+- A 403 at registration usually means the token is absent from TOML. A 503 during connection can mean the host is offline. Check the plugin status, local port and the reverse proxy's WebSocket support.
+
+## Test and release
+
+Use Rust 1.88+ and Python 3.11+. Run from the repository root. Append .exe on Windows.
+
+~~~sh
+cargo build --locked --release
+python3 tests/smoke.py target/release/y-orac-self-host-relay
+~~~
+
+[Release guide](RELEASING.md) · [GitHub Actions](https://github.com/ChocoLZS/y-orac-self-host-relay/actions)
+
+MIT. The protocol follows [Cloudflare Relay](https://github.com/truongthanhquan/orca-cloudflare-relay-plugin). See the [upstream license](LICENSE.upstream). [JonesZeng/orca-relay](https://github.com/JonesZeng/orca-relay) inspired the architecture diagram.
