@@ -1,8 +1,8 @@
-# Y Self Host Relay · Server
+# Yet Another Self Host Relay · Server
 
 [English](README.md) · [Simplified Chinese](README.zh-CN.md)
 
-> Connect Orca Mobile or another Orca Desktop through your own Rust relay.
+> **Y Self Host Relay** is a Rust server that connects Orca Mobile and Orca Desktop through a relay you host yourself.
 
 Install [Y Self Host Relay](https://orca.dev/plugins/chocolzs/y-orac-self-host-relay-plugin) on each desktop you want to reach. Clients use the stock Orca app. Both sides dial out over WSS, with no VPN, Cloudflare account, workerd or local tunnel executable.
 

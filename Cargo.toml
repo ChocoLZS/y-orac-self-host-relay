@@ -1,5 +1,6 @@
 [package]
 name = "y-orac-self-host-relay"
+description = "Yet Another Self Host Relay is a Rust relay server for Orca Desktop and Mobile with TOML configuration and per-device access control."
 version = "1.0.1"
 license = "MIT"
 repository = "https://github.com/ChocoLZS/y-orac-self-host-relay"
