@@ -4,7 +4,7 @@
 
 > 通过自己的 Rust 中继，让手机或另一台电脑连接 Orca Desktop。
 
-每台**被控电脑**安装 TypeScript 插件。只作为控制端的手机或电脑使用原版 Orca 即可。两端都主动连接 VPS，无需安装本地转发程序、VPN、frpc 或 workerd。
+每台**被控电脑**安装 [Y Self Host Relay 插件](https://orca.dev/plugins/chocolzs/y-orac-self-host-relay-plugin)。只作为控制端的手机或电脑使用原版 Orca 即可。两端都主动连接 VPS，无需安装本地转发程序、VPN、frpc 或 workerd。
 
 ## 一图看懂
 
@@ -19,7 +19,7 @@
 
 手机和电脑使用不同类型的邀请。两台电脑互连需要分别授权。插件不请求桌面自动化权限，但对方可以使用终端，请只授权可信设备。本项目兼容上游协议 3 的主要接口，不提供 Orca Cloud 登录和推送服务。
 
-当前在同一台 Windows 电脑上使用两个隔离的 Orca Runtime 和回环中继测试。手机扫码、外网 WSS 和 Linux 桌面安装仍需实测。
+两台隔离的 Windows Orca Runtime 已通过回环中继完成双向配对。Windows 插件也已通过公网 HTTPS 反代注册到 Linux VPS 并建立 WSS 控制连接。手机扫码、公网端到端会话和 Linux 桌面安装仍需实测。
 
 ## Linux 一键安装（推荐）
 

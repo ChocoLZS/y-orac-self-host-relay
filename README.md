@@ -4,7 +4,7 @@
 
 > Connect Orca Mobile or another Orca Desktop through your own Rust relay.
 
-Install a TypeScript plugin on each desktop you want to reach. Clients use the stock Orca app. Both sides dial out over WSS, with no VPN, Cloudflare account, workerd or local tunnel executable.
+Install [Y Self Host Relay](https://orca.dev/plugins/chocolzs/y-orac-self-host-relay-plugin) on each desktop you want to reach. Clients use the stock Orca app. Both sides dial out over WSS, with no VPN, Cloudflare account, workerd or local tunnel executable.
 
 ## How it works at a glance
 
@@ -19,7 +19,7 @@ Install a TypeScript plugin on each desktop you want to reach. Clients use the s
 
 The plugin supports mobile pairing and two-way **Orca Runtime** access. Two-way access requires two independent grants. No desktop automation grant is requested. A runtime client can still open terminals. The relay implements the relevant protocol 3 routes of the Cloudflare Relay plugin. It provides neither Orca Cloud login nor push delivery.
 
-Windows testing covers two isolated Orca runtimes on one machine and the real Rust relay on loopback. Physical phone scans, a public WSS deployment and installation on Linux still need testing.
+Two Windows runtimes paired in both directions over a loopback relay. A Windows plugin also registered and kept a WSS control connection to a Linux VPS through an HTTPS reverse proxy. Physical phone pairing, end-to-end sessions over public WSS and Linux desktop installation still need testing.
 
 ## Quick install on Linux (recommended)
 
